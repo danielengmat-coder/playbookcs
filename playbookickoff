@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia de Kick-off: Arquitetura de Receita</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Chosen Palette: Warm Neutrals (Stone/Slate) with Teal accents -->
+    <!-- Application Structure Plan: Dashboard-style SPA with a persistent sidebar navigation and a dynamic main content area. This structure allows the user (a CS professional or manager) to follow the chronological flow of a Kick-off meeting while keeping track of the underlying strategy (the 5 Levels of Consciousness). It breaks down a text-heavy guide into interactive, task-oriented modules (Diagnóstico, Plataforma, Plano de Ação), making the methodology easier to understand and apply in real-time. -->
+    <!-- Visualization & Content Choices: 
+         - Funnel Chart (Goal: Identify bottlenecks -> Viz: Horizontal Bar Chart using Chart.js -> Interaction: Hover for exact metrics -> Justification: Shows the "Limbo" visually without needing SVG/Mermaid).
+         - Consciousness Tracker (Goal: Guide the psychological journey -> Viz: Step Progress Bar -> Interaction: Updates automatically based on the current Kick-off stage -> Justification: Connects meeting stages to behavioral psychology).
+         - Role Toggles (Goal: Explain Platform Pillars -> Viz: Clickable Cards -> Interaction: Click to show Piloto vs Tripulante vs Gideão views -> Justification: Segregates complex platform features by user persona). -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .chart-container { 
+            position: relative; 
+            width: 100%; 
+            max-width: 800px; 
+            margin-left: auto; 
+            margin-right: auto; 
+            height: 350px; 
+            max-height: 400px; 
+        }
+        @media (max-width: 768px) {
+            .chart-container { height: 250px; }
+        }
+        .nav-active {
+            background-color: #0f766e;
+            color: white;
+            border-left: 4px solid #042f2e;
+        }
+        .nav-inactive {
+            background-color: transparent;
+            color: #44403c;
+            border-left: 4px solid transparent;
+        }
+        .nav-inactive:hover {
+            background-color: #e7e5e4;
+        }
+        .consciousness-active { background-color: #0f766e; color: white; border-color: #0f766e; }
+        .consciousness-inactive { background-color: #f5f5f4; color: #a8a29e; border-color: #d6d3d1; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800 min-h-screen flex flex-col md:flex-row">
+
+    <nav class="w-full md:w-64 bg-stone-200 shadow-md flex-shrink-0 flex flex-col z-10">
+        <div class="p-6 bg-stone-800 text-stone-50">
+            <h1 class="text-xl font-bold uppercase tracking-wider">Playbook de Kick-off</h1>
+            <p class="text-xs text-stone-400 mt-1">Arquitetura de Receita G30</p>
+        </div>
+        <div class="flex flex-row md:flex-col overflow-x-auto md:overflow-x-hidden flex-grow" id="nav-container">
+            <button onclick="navigate('intro')" id="btn-intro" class="nav-active text-left px-6 py-4 font-medium transition-colors whitespace-nowrap md:whitespace-normal">Introdução & Estratégia</button>
+            <button onclick="navigate('etapa1')" id="btn-etapa1" class="nav-inactive text-left px-6 py-4 font-medium transition-colors whitespace-nowrap md:whitespace-normal">1. Abertura & Alinhamento</button>
+            <button onclick="navigate('etapa2')" id="btn-etapa2" class="nav-inactive text-left px-6 py-4 font-medium transition-colors whitespace-nowrap md:whitespace-normal">2. Diagnóstico do Funil</button>
+            <button onclick="navigate('etapa3')" id="btn-etapa3" class="nav-inactive text-left px-6 py-4 font-medium transition-colors whitespace-nowrap md:whitespace-normal">3. Marco Zero</button>
+            <button onclick="navigate('etapa4')" id="btn-etapa4" class="nav-inactive text-left px-6 py-4 font-medium transition-colors whitespace-nowrap md:whitespace-normal">4. Plataforma G30</button>
+            <button onclick="navigate('etapa5')" id="btn-etapa5" class="nav-inactive text-left px-6 py-4 font-medium transition-colors whitespace-nowrap md:whitespace-normal">5. Plano de Ação</button>
+            <button onclick="navigate('etapa6')" id="btn-etapa6" class="nav-inactive text-left px-6 py-4 font-medium transition-colors whitespace-nowrap md:whitespace-normal">6. Gestão CS Interna</button>
+            <button onclick="navigate('bonus')" id="btn-bonus" class="nav-inactive text-left px-6 py-4 font-medium transition-colors whitespace-nowrap md:whitespace-normal">Email de Follow-up</button>
+        </div>
+    </nav>
+
+    <main class="flex-grow flex flex-col h-screen overflow-y-auto">
+        <div class="bg-white border-b border-stone-200 p-4 sticky top-0 z-20 shadow-sm">
+            <h2 class="text-xs font-bold text-stone-500 uppercase tracking-wide mb-2">Jornada do Cliente: Níveis de Consciência</h2>
+            <div class="flex items-center justify-between text-xs md:text-sm font-medium">
+                <div id="consc-1" class="flex-1 text-center py-2 px-1 border-b-4 consciousness-active transition-all duration-300">1. Inconsciente</div>
+                <div id="consc-2" class="flex-1 text-center py-2 px-1 border-b-4 consciousness-inactive transition-all duration-300">2. Problema</div>
+                <div id="consc-3" class="flex-1 text-center py-2 px-1 border-b-4 consciousness-inactive transition-all duration-300">3. Solução</div>
+                <div id="consc-4" class="flex-1 text-center py-2 px-1 border-b-4 consciousness-inactive transition-all duration-300">4. Produto</div>
+                <div id="consc-5" class="flex-1 text-center py-2 px-1 border-b-4 consciousness-inactive transition-all duration-300">5. Total</div>
+            </div>
+            <p id="consc-desc" class="text-center text-sm text-teal-700 mt-2 font-medium italic">O cliente não sabe o quanto perde de dinheiro no funil.</p>
+        </div>
+
+        <div class="p-6 md:p-10 max-w-5xl mx-auto w-full">
+            
+            <section id="sec-intro" class="fade-in block">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-stone-800 mb-4">Guia Definitivo de Kick-off</h2>
+                    <p class="text-lg text-stone-600 mb-4">Esta seção apresenta a base estratégica do Kick-off. O objetivo não é apenas dar "boas-vindas", mas executar uma sessão de diagnóstico profundo baseada na <strong>Arquitetura de Receita</strong>.</p>
+                </div>
+                <div class="bg-stone-100 p-6 rounded-lg border border-stone-200 mb-8">
+                    <h3 class="text-xl font-bold text-teal-800 mb-3">A Estratégia dos 5 Níveis de Consciência</h3>
+                    <p class="text-stone-700 mb-4">Durante a reunião, seu papel como Sucesso do Cliente (CS) é guiar o gestor e a equipe de vendas por uma jornada mental progressiva:</p>
+                    <ul class="space-y-3">
+                        <li class="flex items-start"><span class="bg-teal-700 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm mr-3 flex-shrink-0">1</span><div><strong>Inconsciente:</strong> Não sabem o quanto perdem de dinheiro.</div></li>
+                        <li class="flex items-start"><span class="bg-teal-700 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm mr-3 flex-shrink-0">2</span><div><strong>Consciente do Problema:</strong> Sabem que o "limbo de leads" existe (estado natural ao entrarem na call).</div></li>
+                        <li class="flex items-start"><span class="bg-teal-700 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm mr-3 flex-shrink-0">3</span><div><strong>Consciente da Solução:</strong> Entendem, durante o diagnóstico, que precisam de um método.</div></li>
+                        <li class="flex items-start"><span class="bg-teal-700 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm mr-3 flex-shrink-0">4</span><div><strong>Consciente do Produto:</strong> O momento exato em que você apresenta a plataforma G30.</div></li>
+                        <li class="flex items-start"><span class="bg-teal-700 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm mr-3 flex-shrink-0">5</span><div><strong>Totalmente Consciente:</strong> Quando saem do kick-off com um Plano de Ação para executar.</div></li>
+                    </ul>
+                </div>
+                <button onclick="navigate('etapa1')" class="bg-teal-700 hover:bg-teal-800 text-white px-6 py-3 rounded-md font-medium transition-colors shadow-sm">Iniciar Roteiro de Reunião &#8594;</button>
+            </section>
+
+            <section id="sec-etapa1" class="fade-in hidden">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-stone-800 mb-4">Etapa 1: Abertura e Alinhamento</h2>
+                    <p class="text-lg text-stone-600 mb-4">Os primeiros 10 minutos ditam o tom da reunião. Aqui você deve quebrar o gelo, descobrir a grande meta financeira do dono da loja e já endereçar a resistência natural da equipe de vendas em usar novas tecnologias.</p>
+                </div>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-lg border border-stone-200 shadow-sm border-l-4 border-l-teal-600">
+                        <div class="text-3xl mb-3">&#127919;</div>
+                        <h3 class="text-xl font-bold text-stone-800 mb-2">1. O Alinhamento da Meta</h3>
+                        <p class="text-stone-600 mb-4">Pergunte ao decisor qual é a meta principal de crescimento (dobrar faturamento, giro de estoque, etc).</p>
+                        <div class="bg-stone-50 p-4 rounded text-sm italic border-l-2 border-stone-300">
+                            "Para chegarmos a [Inserir Meta], equipe, onde vocês sentem que a operação mais trava hoje?"
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-lg border border-stone-200 shadow-sm border-l-4 border-l-amber-500">
+                        <div class="text-3xl mb-3">&#128024;</div>
+                        <h3 class="text-xl font-bold text-stone-800 mb-2">2. O 'Elefante na Sala'</h3>
+                        <p class="text-stone-600 mb-4">Aborde a resistência da equipe de vendas de forma empática. Mostre que a plataforma é uma aliada, não um chefe.</p>
+                        <div class="bg-stone-50 p-4 rounded text-sm italic border-l-2 border-stone-300">
+                            "Sabemos que novos métodos geram desconforto. Nosso papel não é microgerenciar, mas organizar o fluxo para fazer vocês perderem menos negócios e ganharem mais comissões."
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="sec-etapa2" class="fade-in hidden">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-stone-800 mb-4">Etapa 2: Diagnóstico do Funil (Arquitetura)</h2>
+                    <p class="text-lg text-stone-600 mb-4">Esta seção é o coração do Kick-off. Duração de 20 a 30 minutos. O objetivo é elevar o cliente para "Consciente da Solução" fazendo-o enxergar onde o dinheiro está vazando no processo de vendas.</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-stone-200 mb-8">
+                    <h3 class="text-lg font-bold text-stone-800 mb-2 text-center">Visualização do "Limbo de Leads"</h3>
+                    <p class="text-sm text-stone-500 mb-4 text-center">Exemplo visual do gargalo mais comum que você deve identificar durante as perguntas abaixo.</p>
+                    <div class="chart-container">
+                        <canvas id="funnelChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="bg-white p-5 rounded border border-stone-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer" onclick="toggleDetails('det-topo')">
+                        <div class="flex justify-between items-center font-bold text-lg text-stone-800">
+                            <span>1. Topo (Geração)</span>
+                            <span class="text-teal-600">&#9662;</span>
+                        </div>
+                        <div id="det-topo" class="hidden mt-3 pt-3 border-t border-stone-100 text-stone-600">
+                            <strong>Foco:</strong> Origem, volume e qualidade dos leads.<br><br>
+                            <em>Pergunta Direcional:</em> "Qual canal traz mais volume hoje? Como está a divisão de verba entre os portais?"
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded border border-stone-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer" onclick="toggleDetails('det-dist')">
+                        <div class="flex justify-between items-center font-bold text-lg text-stone-800">
+                            <span>2. Meio (Distribuição)</span>
+                            <span class="text-teal-600">&#9662;</span>
+                        </div>
+                        <div id="det-dist" class="hidden mt-3 pt-3 border-t border-stone-100 text-stone-600">
+                            <strong>Foco:</strong> Tempo de resposta (SLA) e triagem inicial.<br><br>
+                            <em>Pergunta Direcional:</em> "Quando o lead cai, quem recebe primeiro? Quanto tempo levamos para dar o primeiro 'oi'?"
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded border border-red-200 bg-red-50 shadow-sm hover:shadow-md transition-shadow cursor-pointer" onclick="toggleDetails('det-cad')">
+                        <div class="flex justify-between items-center font-bold text-lg text-red-900">
+                            <span>3. Meio (Cadência & Limbo) &#9888;&#65039;</span>
+                            <span class="text-red-600">&#9662;</span>
+                        </div>
+                        <div id="det-cad" class="hidden mt-3 pt-3 border-t border-red-200 text-red-800">
+                            <strong>Foco:</strong> O grande gargalo. Como é feito o acompanhamento de quem não compra na hora.<br><br>
+                            <em>Pergunta Direcional:</em> "Se o cliente visualiza a mensagem e some, qual é a regra de follow-up? Quantas tentativas vocês fazem antes de desistir?"
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded border border-stone-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer" onclick="toggleDetails('det-fundo')">
+                        <div class="flex justify-between items-center font-bold text-lg text-stone-800">
+                            <span>4. Fundo (Conversão)</span>
+                            <span class="text-teal-600">&#9662;</span>
+                        </div>
+                        <div id="det-fundo" class="hidden mt-3 pt-3 border-t border-stone-100 text-stone-600">
+                            <strong>Foco:</strong> Contorno de objeções, aprovação de crédito e avaliação de usados.<br><br>
+                            <em>Pergunta Direcional:</em> "Das vendas mensais, quantas dependem de financiamento? Qual é a maior objeção na hora de fechar negócio?"
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded border border-stone-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer" onclick="toggleDetails('det-estoque')">
+                        <div class="flex justify-between items-center font-bold text-lg text-stone-800">
+                            <span>5. Estoque (Giro)</span>
+                            <span class="text-teal-600">&#9662;</span>
+                        </div>
+                        <div id="det-estoque" class="hidden mt-3 pt-3 border-t border-stone-100 text-stone-600">
+                            <strong>Foco:</strong> Custo do capital imobilizado no pátio.<br><br>
+                            <em>Pergunta Direcional:</em> "Qual é o giro médio do estoque de vocês hoje? Quais carros estão parados há mais de 90 dias?"
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="sec-etapa3" class="fade-in hidden">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-stone-800 mb-4">Etapa 3: Definição do "Marco Zero"</h2>
+                    <p class="text-lg text-stone-600 mb-4">Colete estes dados vitais em 10 minutos para que a equipe de CS possa provar o Retorno sobre o Investimento (ROI) nos meses seguintes do programa.</p>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-lg border border-stone-200 shadow-sm flex flex-col items-center text-center">
+                        <div class="w-16 h-16 bg-teal-100 text-teal-700 rounded-full flex items-center justify-center text-2xl mb-4">&#128200;</div>
+                        <h3 class="font-bold text-stone-800 mb-2">Vendas Recentes</h3>
+                        <p class="text-sm text-stone-600">Volume exato de vendas dos últimos 3 meses para criar a linha de base (baseline).</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg border border-stone-200 shadow-sm flex flex-col items-center text-center">
+                        <div class="w-16 h-16 bg-teal-100 text-teal-700 rounded-full flex items-center justify-center text-2xl mb-4">&#128187;</div>
+                        <h3 class="font-bold text-stone-800 mb-2">Rotina Atual</h3>
+                        <p class="text-sm text-stone-600">Nível de maturidade tecnológica atual: Caderno, Excel, WhatsApp pessoal ou CRM antigo?</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg border border-stone-200 shadow-sm flex flex-col items-center text-center">
+                        <div class="w-16 h-16 bg-teal-100 text-teal-700 rounded-full flex items-center justify-center text-2xl mb-4">&#128065;</div>
+                        <h3 class="font-bold text-stone-800 mb-2">Visibilidade da Gestão</h3>
+                        <p class="text-sm text-stone-600">Como o dono acompanha a produtividade hoje? Tem previsibilidade ou apenas reage?</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="sec-etapa4" class="fade-in hidden">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-stone-800 mb-4">Etapa 4: Apresentação da Plataforma G30</h2>
+                    <p class="text-lg text-stone-600 mb-4">Este é o "Melhor Momento". A equipe já sentiu a dor no diagnóstico, agora você apresenta o remédio. Mostre que a plataforma opera em <strong>4 Pilares (Marketing, Comercial, Operacional, Adm/Fin)</strong>, mas foque nas Personas.</p>
+                </div>
+
+                <div class="flex flex-col md:flex-row gap-4 mb-6">
+                    <button onclick="showPersona('piloto')" id="btn-piloto" class="flex-1 py-3 px-4 rounded-md font-bold text-white bg-teal-700 hover:bg-teal-800 transition-colors">Visão do Piloto (Gestão)</button>
+                    <button onclick="showPersona('tripulante')" id="btn-tripulante" class="flex-1 py-3 px-4 rounded-md font-bold text-stone-600 bg-stone-200 hover:bg-stone-300 transition-colors">Visão do Tripulante (Equipe)</button>
+                    <button onclick="showPersona('gideao')" id="btn-gideao" class="flex-1 py-3 px-4 rounded-md font-bold text-stone-600 bg-stone-200 hover:bg-stone-300 transition-colors">A Cereja do Bolo (Gideão)</button>
+                </div>
+
+                <div id="content-piloto" class="bg-white p-8 rounded-lg border border-teal-200 shadow-md">
+                    <div class="flex items-center mb-4">
+                        <div class="text-4xl mr-4">&#128188;</div>
+                        <h3 class="text-2xl font-bold text-stone-800">Piloto (Dono/Gestor)</h3>
+                    </div>
+                    <ul class="space-y-3 text-stone-700 mb-6">
+                        <li><strong>O Foco:</strong> Controle, estratégia e cultura da loja.</li>
+                        <li><strong>O que mostrar na tela:</strong> O dashboard de Gestão, a verificação de andamento e acompanhamento do progresso individual de cada funcionário.</li>
+                    </ul>
+                    <div class="bg-teal-50 p-4 border-l-4 border-teal-600 rounded">
+                        <strong class="text-teal-900 block mb-1">Argumento de Venda:</strong>
+                        <span class="italic text-teal-800">"Como Piloto, você não precisa mais perguntar o que está sendo feito. A seção de Gestão te dá a visão de todos os 4 pilares da loja em tempo real."</span>
+                    </div>
+                </div>
+
+                <div id="content-tripulante" class="bg-white p-8 rounded-lg border border-stone-200 shadow-md hidden">
+                    <div class="flex items-center mb-4">
+                        <div class="text-4xl mr-4">&#128104;&#8205;&#128187;</div>
+                        <h3 class="text-2xl font-bold text-stone-800">Tripulante (SDR, Vendas, Mkt)</h3>
+                    </div>
+                    <ul class="space-y-3 text-stone-700 mb-6">
+                        <li><strong>O Foco:</strong> Execução fácil, bater metas e suporte constante.</li>
+                        <li><strong>O que mostrar na tela:</strong> As seções separadas por função (ambiente do SDR, ambiente de Vendas, ambiente de Mkt). Trilhas de tarefas e calendários.</li>
+                        <li><strong>A Comunidade:</strong> Apresente a Rede Social interna onde eles postam vitórias.</li>
+                    </ul>
+                    <div class="bg-stone-100 p-4 border-l-4 border-stone-500 rounded">
+                        <strong class="text-stone-800 block mb-1">Argumento de Venda:</strong>
+                        <span class="italic text-stone-600">"Aqui vocês não estão sozinhos. Fechou uma venda difícil? Poste na comunidade. Bateu a meta? Compartilhe. É o nosso ecossistema para vocês venderem mais."</span>
+                    </div>
+                </div>
+
+                <div id="content-gideao" class="bg-white p-8 rounded-lg border border-indigo-200 shadow-md hidden">
+                    <div class="flex items-center mb-4">
+                        <div class="text-4xl mr-4">&#129302;</div>
+                        <h3 class="text-2xl font-bold text-indigo-900">Gideão (Inteligência Artificial)</h3>
+                    </div>
+                    <ul class="space-y-3 text-stone-700 mb-6">
+                        <li><strong>O Foco:</strong> Respostas rápidas e estratégias táticas na hora.</li>
+                        <li><strong>O que mostrar na tela:</strong> A interface de chat do Gideão, a inteligência central G30.</li>
+                    </ul>
+                    <div class="bg-indigo-50 p-4 border-l-4 border-indigo-600 rounded">
+                        <strong class="text-indigo-900 block mb-1">Argumento de Venda:</strong>
+                        <span class="italic text-indigo-800">"O Gideão não é um chat comum, ele tem a inteligência G30. O vendedor pode pedir: 'Gideão, o cliente achou a taxa alta, como contorno?'. Ele é o mentor de vocês 24/7."</span>
+                    </div>
+                </div>
+            </section>
+
+            <section id="sec-etapa5" class="fade-in hidden">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-stone-800 mb-4">Etapa 5: Plano de Ação & Quick Wins</h2>
+                    <p class="text-lg text-stone-600 mb-4">O objetivo é sair da reunião com tarefas claras para gerar resultado imediato, tornando a equipe <em>Totalmente Consciente</em> do Produto ao utilizá-lo na prática.</p>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="flex items-start bg-white p-5 border border-stone-200 rounded shadow-sm">
+                        <div class="w-8 h-8 rounded bg-teal-600 text-white flex items-center justify-center font-bold mr-4 mt-1 flex-shrink-0">1</div>
+                        <div>
+                            <h3 class="text-xl font-bold text-stone-800 mb-1">Operação Resgate</h3>
+                            <p class="text-stone-600 mb-2">Puxar os leads parados das últimas 3 semanas.</p>
+                            <div class="inline-block bg-teal-50 text-teal-800 text-sm px-3 py-1 rounded font-medium border border-teal-200">
+                                <strong>Tarefa na Plataforma:</strong> Pedir ao Gideão para criar o script de resgate e postar o resultado na Comunidade.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start bg-white p-5 border border-stone-200 rounded shadow-sm">
+                        <div class="w-8 h-8 rounded bg-teal-600 text-white flex items-center justify-center font-bold mr-4 mt-1 flex-shrink-0">2</div>
+                        <div>
+                            <h3 class="text-xl font-bold text-stone-800 mb-1">Desafio do Estoque Parado</h3>
+                            <p class="text-stone-600 mb-2">Escolher 1 ou 2 carros "micados" (foco Operacional/Mkt).</p>
+                            <div class="inline-block bg-teal-50 text-teal-800 text-sm px-3 py-1 rounded font-medium border border-teal-200">
+                                <strong>Tarefa na Plataforma:</strong> Equipe de Mkt acessa sua seção e planeja campanha baseada nos 4 pilares.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start bg-white p-5 border border-stone-200 rounded shadow-sm">
+                        <div class="w-8 h-8 rounded bg-teal-600 text-white flex items-center justify-center font-bold mr-4 mt-1 flex-shrink-0">3</div>
+                        <div>
+                            <h3 class="text-xl font-bold text-stone-800 mb-1">Regra do Timing</h3>
+                            <p class="text-stone-600 mb-2">Estabelecer novo SLA de tempo de resposta para os leads do dia seguinte.</p>
+                            <div class="inline-block bg-teal-50 text-teal-800 text-sm px-3 py-1 rounded font-medium border border-teal-200">
+                                <strong>Tarefa na Plataforma:</strong> Piloto monitora o tempo de resposta no Dashboard de Gestão.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="sec-etapa6" class="fade-in hidden">
+                <div class="mb-8">
+                    <h2 class="text-3xl font-bold text-stone-800 mb-4">Etapa 6: Gestão Interna de CS</h2>
+                    <p class="text-lg text-stone-600 mb-4">Exclusivo para o time G30. Após desligar a chamada, o analista deve preencher o CRM com as etiquetas que definirão as próximas ações da nossa equipe.</p>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-lg font-bold text-stone-800 mb-4 uppercase tracking-wide border-b border-stone-200 pb-2">Etiqueta do Cliente (Entrega)</h3>
+                        <div class="space-y-3">
+                            <div class="p-4 border border-green-200 bg-green-50 rounded-lg cursor-pointer hover:bg-green-100 transition-colors">
+                                <strong class="text-green-800 block mb-1">&#128512; Satisfeito</strong>
+                                <span class="text-sm text-green-700">Engajou no Kick-off, dono e equipe participaram ativamente da reunião.</span>
+                            </div>
+                            <div class="p-4 border border-yellow-200 bg-yellow-50 rounded-lg cursor-pointer hover:bg-yellow-100 transition-colors">
+                                <strong class="text-yellow-800 block mb-1">&#128528; Neutro</strong>
+                                <span class="text-sm text-yellow-700">Participaram, mas ainda demonstraram certa resistência ou dúvidas operacionais.</span>
+                            </div>
+                            <div class="p-4 border border-red-200 bg-red-50 rounded-lg cursor-pointer hover:bg-red-100 transition-colors">
+                                <strong class="text-red-800 block mb-1">&#128545; Insatisfeito</strong>
+                                <span class="text-sm text-red-700">Reunião conflituosa, equipe resistente, dono ausente (alerta imediato de churn).</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-lg font-bold text-stone-800 mb-4 uppercase tracking-wide border-b border-stone-200 pb-2">Relacionamento CS (Engajamento)</h3>
+                        <div class="space-y-3">
+                            <div class="p-4 border border-orange-200 bg-orange-50 rounded-lg cursor-pointer hover:bg-orange-100 transition-colors">
+                                <strong class="text-orange-800 block mb-1">&#128293; Quente</strong>
+                                <span class="text-sm text-orange-700">Cliente comprou a ideia dos Pilares e do Gideão, ansioso para usar.</span>
+                            </div>
+                            <div class="p-4 border border-blue-200 bg-blue-50 rounded-lg cursor-pointer hover:bg-blue-100 transition-colors">
+                                <strong class="text-blue-800 block mb-1">&#128220; Neutro</strong>
+                                <span class="text-sm text-blue-700">Concordou com os Quick Wins, mas precisa de muito acompanhamento (Ação de CS necessária).</span>
+                            </div>
+                            <div class="p-4 border border-slate-200 bg-slate-100 rounded-lg cursor-pointer hover:bg-slate-200 transition-colors">
+                                <strong class="text-slate-700 block mb-1">&#10052;&#65039; Frio</strong>
+                                <span class="text-sm text-slate-600">Cliente distante, responde com monossílabos, não acessou a plataforma durante a reunião.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="sec-bonus" class="fade-in hidden">
+                <div class="mb-8 flex justify-between items-end">
+                    <div>
+                        <h2 class="text-3xl font-bold text-stone-800 mb-2">Bônus: Email de Follow-up</h2>
+                        <p class="text-lg text-stone-600">Template pronto para enviar logo após a reunião, formalizando os combinados.</p>
+                    </div>
+                    <button onclick="copyEmail()" id="btn-copy" class="bg-stone-800 hover:bg-stone-900 text-white px-4 py-2 rounded font-medium transition-colors shadow flex items-center">
+                        <span class="mr-2">&#128203;</span> Copiar Texto
+                    </button>
+                </div>
+
+                <div class="bg-stone-900 p-6 rounded-lg shadow-inner font-mono text-sm text-stone-300 overflow-x-auto">
+                    <pre id="email-content" class="whitespace-pre-wrap">Assunto: Resumo do nosso Kick-off, Próximos Passos e Acesso à Plataforma - [Nome da Loja]
+
+Olá, equipe da [Nome da Loja]! Tudo bem?
+
+Gostaria de agradecer a disponibilidade de todos na nossa reunião estratégica de hoje. Foi excelente mapear nosso cenário atual e alinhar nossa rota para alcançarmos a meta de [Inserir a Meta Principal].
+
+Como vimos, a nossa plataforma será a ponte para resolver os gargalos de vocês. Relembrando:
+
+* Piloto (Gestão): Acompanhem o progresso geral e a saúde dos 4 pilares do negócio.
+* Tripulantes (SDR, Vendas, Mkt): Acessem suas áreas exclusivas para ver as tarefas diárias e usem o Gideão para criar scripts e tirar dúvidas na hora!
+* Não esqueçam de compartilhar as primeiras vitórias na nossa Comunidade.
+
+Aqui estão as nossas Ações Imediatas (Quick Wins) acordadas:
+1. Operação Resgate: Aplicar o script (peçam ajuda ao Gideão!) nos leads parados.
+2. Desafio do Estoque: Focar campanha especial para o veículo [Modelo do Carro].
+3. Novo Padrão: Iniciar amanhã o tempo de resposta de [X minutos/horas].
+
+Nosso próximo encontro está marcado para [Data e Hora]. Qualquer dúvida, nossa equipe está à disposição.
+
+Vamos com tudo!
+
+Abraço,
+[Seu Nome/Assinatura]</pre>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        const stages = ['intro', 'etapa1', 'etapa2', 'etapa3', 'etapa4', 'etapa5', 'etapa6', 'bonus'];
+        let chartInstance = null;
+
+        const consciousnessMapping = {
+            'intro': [1, 'O cliente não sabe o quanto perde de dinheiro no funil.'],
+            'etapa1': [2, 'Descobrindo o problema real e a meta financeira durante a abertura.'],
+            'etapa2': [3, 'Diagnosticando o funil: O cliente reconhece que a solução é organizar o processo.'],
+            'etapa3': [3, 'Definindo o Marco Zero para comparar o "Antes e Depois" da solução.'],
+            'etapa4': [4, 'Apresentação do Produto (Plataforma) como veículo para atingir a Solução.'],
+            'etapa5': [5, 'Plano de Ação definido: O cliente está totalmente consciente e pronto para executar.'],
+            'etapa6': [5, 'Visão interna (CS) pós-reunião.'],
+            'bonus': [5, 'Envio de material para consolidar a consciência.']
+        };
+
+        function navigate(targetId) {
+            stages.forEach(stage => {
+                document.getElementById('sec-' + stage).classList.add('hidden');
+                const btn = document.getElementById('btn-' + stage);
+                btn.classList.remove('nav-active');
+                btn.classList.add('nav-inactive');
+            });
+
+            const targetSection = document.getElementById('sec-' + targetId);
+            targetSection.classList.remove('hidden');
+            
+            const activeBtn = document.getElementById('btn-' + targetId);
+            activeBtn.classList.remove('nav-inactive');
+            activeBtn.classList.add('nav-active');
+
+            updateConsciousnessTracker(targetId);
+
+            if (targetId === 'etapa2') {
+                initFunnelChart();
+            }
+        }
+
+        function updateConsciousnessTracker(stageId) {
+            const levelData = consciousnessMapping[stageId];
+            if (!levelData) return;
+            
+            const activeLevel = levelData[0];
+            const textDesc = levelData[1];
+
+            for (let i = 1; i <= 5; i++) {
+                const el = document.getElementById('consc-' + i);
+                if (i <= activeLevel) {
+                    el.classList.remove('consciousness-inactive');
+                    el.classList.add('consciousness-active');
+                } else {
+                    el.classList.remove('consciousness-active');
+                    el.classList.add('consciousness-inactive');
+                }
+            }
+
+            document.getElementById('consc-desc').innerText = textDesc;
+        }
+
+        function toggleDetails(id) {
+            const el = document.getElementById(id);
+            if (el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+                el.classList.add('fade-in');
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        function showPersona(type) {
+            ['piloto', 'tripulante', 'gideao'].forEach(p => {
+                document.getElementById('content-' + p).classList.add('hidden');
+                const btn = document.getElementById('btn-' + p);
+                btn.classList.remove('bg-teal-700', 'text-white', 'bg-indigo-700');
+                btn.classList.add('bg-stone-200', 'text-stone-600');
+            });
+
+            document.getElementById('content-' + type).classList.remove('hidden');
+            const activeBtn = document.getElementById('btn-' + type);
+            
+            if (type === 'gideao') {
+                activeBtn.classList.remove('bg-stone-200', 'text-stone-600');
+                activeBtn.classList.add('bg-indigo-700', 'text-white');
+            } else {
+                activeBtn.classList.remove('bg-stone-200', 'text-stone-600');
+                activeBtn.classList.add('bg-teal-700', 'text-white');
+            }
+        }
+
+        function initFunnelChart() {
+            if (chartInstance) {
+                return;
+            }
+            
+            const ctx = document.getElementById('funnelChart').getContext('2d');
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Leads Gerados', 'Leads Distribuídos', 'Em Atendimento (Limbo)', 'Propostas', 'Vendas Fechadas'],
+                    datasets: [{
+                        label: 'Volume de Oportunidades',
+                        data: [600, 500, 150, 45, 30],
+                        backgroundColor: [
+                            '#e7e5e4', 
+                            '#d6d3d1', 
+                            '#ef4444', 
+                            '#14b8a6', 
+                            '#0f766e'  
+                        ],
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) { label += ': '; }
+                                    if (context.parsed.x !== null) { label += context.parsed.x; }
+                                    if (context.dataIndex === 2) { label += ' (Gargalo Crítico)'; }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { beginAtZero: true, grid: { display: false } },
+                        y: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function copyEmail() {
+            const content = document.getElementById('email-content').innerText;
+            const btn = document.getElementById('btn-copy');
+            
+            navigator.clipboard.writeText(content).then(() => {
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<span class="mr-2">&#10003;</span> Copiado!';
+                btn.classList.remove('bg-stone-800');
+                btn.classList.add('bg-green-600');
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.classList.remove('bg-green-600');
+                    btn.classList.add('bg-stone-800');
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy: ', err);
+                try {
+                    document.execCommand('copy');
+                } catch (e) {
+                    alert('Falha ao copiar.');
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateConsciousnessTracker('intro');
+        });
+    </script>
+</body>
+</html>
